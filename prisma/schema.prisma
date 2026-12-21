@@ -1,0 +1,163 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL") // pooled (Neon, host ada -pooler)
+  // directUrl = env("DIRECT_URL")   // direct, untuk migrasi
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  PERMITTED
+}
+
+enum Gender {
+  MALE
+  FEMALE
+}
+
+model Teacher {
+  id            String    @id @default(cuid())
+  name          String
+  nickname      String?
+  email         String    @unique
+  passwordHash  String
+  gender        Gender?
+  birthDate     DateTime? @db.Date
+  phone         String?
+  photoUrl      String?
+  photoPublicId String?
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  sessions          Session[]
+  attendances       Attendance[]
+  pushSubscriptions PushSubscription[]
+  teacherAttendances TeacherAttendance[]
+}
+
+model TeacherAttendance {
+  id         String           @id @default(cuid())
+  sessionId  String
+  teacherId  String
+  status     AttendanceStatus @default(ABSENT)
+  recordedBy String?
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  teacher Teacher @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, teacherId])
+  @@index([teacherId])
+}
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  teacherId String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  teacher Teacher @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+
+  @@index([teacherId])
+}
+
+model Child {
+  id          String   @id @default(cuid())
+  fullName    String
+  nickname    String?
+  gender      Gender?
+  birthDate   DateTime @db.Date
+  photoUrl    String?
+  photoPublicId String?
+  parentName  String?
+  parentPhone String?
+  address     String?
+  notes       String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  attendances Attendance[]
+  summaries   YearlySummary[]
+
+  @@index([birthDate])
+}
+
+model Year {
+  id                  String    @id @default(cuid())
+  year                Int       @unique
+  budgetPerAttendance Int       @default(0) // rupiah per kehadiran
+  isClosed            Boolean   @default(false)
+  closedAt            DateTime?
+  createdAt           DateTime  @default(now())
+
+  sessions  Session[]
+  summaries YearlySummary[]
+}
+
+enum ServiceType {
+  BIASA
+  PASKAH
+  NATAL
+  KEMERDEKAAN
+  GABUNGAN
+}
+
+model Session {
+  id          String      @id @default(cuid())
+  date        DateTime    @db.Date
+  title       String?
+  note        String?
+  yearId      String
+  serviceType ServiceType @default(BIASA)
+  createdBy   String?
+  createdAt   DateTime    @default(now())
+
+  year        Year         @relation(fields: [yearId], references: [id])
+  teacher     Teacher?     @relation(fields: [createdBy], references: [id], onDelete: SetNull)
+  attendances Attendance[]
+  teacherAttendances TeacherAttendance[]
+
+  @@unique([date])
+  @@index([yearId])
+}
+
+model Attendance {
+  id         String           @id @default(cuid())
+  sessionId  String
+  childId    String
+  status     AttendanceStatus @default(ABSENT)
+  note       String?
+  recordedBy String?
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  session Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  child   Child    @relation(fields: [childId], references: [id], onDelete: Cascade)
+  teacher Teacher? @relation(fields: [recordedBy], references: [id], onDelete: SetNull)
+
+  @@unique([sessionId, childId])
+  @@index([childId])
+}
+
+model YearlySummary {
+  id           String   @id @default(cuid())
+  yearId       String
+  childId      String
+  totalPresent Int
+  giftBudget   Int // totalPresent * Year.budgetPerAttendance, dihitung saat tutup tahun
+  createdAt    DateTime @default(now())
+
+  year  Year  @relation(fields: [yearId], references: [id], onDelete: Cascade)
+  child Child @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@unique([yearId, childId])
+}
