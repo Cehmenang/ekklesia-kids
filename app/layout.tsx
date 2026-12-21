@@ -6,10 +6,13 @@ const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakart
 
 
 export const metadata: Metadata = {
-  title: "Sekolah Minggu",
+  title: "Ekklesia Kids",
   robots: { index: false, follow: false },
-  appleWebApp: { capable: true, title: "Sekolah Minggu", statusBarStyle: "default" },
-  icons: { apple: "/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: "Ekklesia Kids", statusBarStyle: "default" },
+  icons: {
+    icon: '/Ekklesia192.png',
+    apple: '/Ekklesia192.png',
+  },
 };
 
 export const viewport: Viewport = { themeColor: "#006194" };
