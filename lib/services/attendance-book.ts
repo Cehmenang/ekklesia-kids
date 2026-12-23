@@ -1,8 +1,6 @@
 import type { ServiceType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { ageFromBirthDate, classForAge } from "@/lib/age-class";
-
-export type ClassName = "Balita" | "Pratama" | "Madya" | "Remaja";
+import { classForAge, ageFromBirthDate, type ClassName } from "@/lib/age-class";
 
 export type BookSession = {
   id: string;
@@ -11,7 +9,6 @@ export type BookSession = {
   serviceType: ServiceType;
   total: number;
   present: number;
-  /** jumlah yang hadir per kelas, umur dihitung pada tanggal sesi */
   byClass: Record<ClassName, number>;
 };
 
@@ -38,14 +35,14 @@ export async function getAttendanceBook(year: number) {
   const years = Array.from(new Set([...yearRows.map((y) => y.year), year])).sort((a, b) => b - a);
 
   const book: BookSession[] = sessions.map((s) => {
-    const byClass: Record<ClassName, number> = { Balita: 0, Pratama: 0, Madya: 0, Remaja: 0 };
+    const byClass: Record<ClassName, number> = { Kecil: 0, Sedang: 0, Besar: 0 };
     let present = 0;
 
     for (const a of s.attendances) {
       if (a.status !== "PRESENT") continue;
       present++;
       const age = ageFromBirthDate(a.child.birthDate.toISOString().slice(0, 10), s.date);
-      byClass[classForAge(age) as ClassName]++;
+      byClass[classForAge(age)]++;
     }
 
     return {

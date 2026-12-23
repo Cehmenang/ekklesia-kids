@@ -13,4 +13,7 @@ export const generateSessionSchema = z.object({
   teacherIds: z.array(z.string().min(1)).max(100).default([]),
   title: z.preprocess(blank, z.string().trim().max(100, "Judul maksimal 100 karakter").optional()),
   note: z.preprocess(blank, z.string().trim().max(300, "Catatan maksimal 300 karakter").optional()),
+  worshipLeaderId: z.preprocess(blank, z.string().min(1).optional()),
+  sermonMode: z.enum(["PER_CLASS", "SINGLE"]).default("PER_CLASS"),
+  preacherId: z.preprocess(blank, z.string().min(1).optional()),
 });

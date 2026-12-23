@@ -8,7 +8,8 @@ import {
   generateSession,
   setAttendanceStatus,
   setManyAttendanceStatus,
-  setTeacherAttendanceStatus, 
+  setTeacherAttendanceStatus,
+  updateSessionRoles,
 } from "@/lib/services/attendance";
 import { generateSessionSchema } from "@/lib/validations/session";
 
@@ -31,6 +32,36 @@ const teacherStatusSchema = z.object({
 });
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
+
+const rolesSchema = z.object({
+  sessionId: z.string().min(1),
+  worshipLeaderId: z.string().min(1).nullable(),
+  sermonMode: z.enum(["PER_CLASS", "SINGLE"]),
+  preacherId: z.string().min(1).nullable(),
+});
+
+export async function updateSessionRolesAction(
+  input: z.infer<typeof rolesSchema>
+): Promise<ActionResult> {
+  const session = await auth();
+  if (!session?.user?.id) return { ok: false, error: "Sesi berakhir. Silakan masuk lagi." };
+
+  const parsed = rolesSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Data tidak valid." };
+
+  const { sessionId, worshipLeaderId, sermonMode, preacherId } = parsed.data;
+  const result = await updateSessionRoles(sessionId, {
+    worshipLeaderId: worshipLeaderId ?? undefined,
+    sermonMode,
+    preacherId: preacherId ?? undefined,
+  });
+
+  if (result.ok) {
+    revalidatePath("/attendance");
+    revalidatePath(`/attendance/${sessionId}`);
+  }
+  return result;
+}
 
 export async function generateSessionAction(formData: FormData): Promise<{ error: string }> {
   const session = await auth();

@@ -7,11 +7,9 @@ import { useGSAP } from "@gsap/react";
 import { ArrowLeft, ChevronRight, Plus } from "lucide-react";
 import { SERVICE_TYPES, type ServiceTypeValue } from "@/lib/service-types";
 import { prefersReducedMotion } from "@/lib/motion";
+import { CLASSES, type ClassName } from "@/lib/age-class";
 
 gsap.registerPlugin(useGSAP);
-
-const CLASSES = ["Balita", "Pratama", "Madya", "Remaja"] as const;
-type ClassName = (typeof CLASSES)[number];
 
 const MONTHS = [
   "Januari",

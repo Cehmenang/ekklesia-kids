@@ -1,8 +1,12 @@
-// components/form-fields.tsx
 "use client";
 
-import { useState, type InputHTMLAttributes, type TextareaHTMLAttributes } from "react";
-import { Eye, EyeOff } from "lucide-react";
+import {
+  useState,
+  type InputHTMLAttributes,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
+} from "react";
+import { ChevronDown, Eye, EyeOff } from "lucide-react";
 
 const inputClass =
   "w-full rounded-field border border-light-outline-variant bg-light-surface-container-low px-gutter-md py-gutter-md font-body text-body-md text-light-on-surface transition-colors duration-150 placeholder:text-light-on-surface-variant focus:border-light-primary focus:outline-none focus:ring-1 focus:ring-light-primary";
@@ -70,5 +74,30 @@ export function FormSection({ title, children }: { title: string; children: Reac
       <h2 className="text-[15px] font-bold tracking-[-0.01em] text-light-on-surface">{title}</h2>
       <div className="mt-gutter-lg flex flex-col gap-gutter-lg">{children}</div>
     </section>
+  );
+}
+
+export function SelectField({
+  label,
+  id,
+  children,
+  ...props
+}: { label: string; id: string } & SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <div className="flex flex-col gap-gutter-xs">
+      <label htmlFor={id} className="font-label text-label-md text-light-on-surface">
+        {label}
+      </label>
+      <div className="relative">
+        <select id={id} className={`${inputClass} appearance-none pr-10`} {...props}>
+          {children}
+        </select>
+        <ChevronDown
+          size={18}
+          aria-hidden
+          className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-light-on-surface-variant"
+        />
+      </div>
+    </div>
   );
 }

@@ -6,6 +6,7 @@ import { ageFromBirthDate, classForAge } from "@/lib/age-class";
 import AttendanceSheet, { type ClassName, type SheetRow } from "./attendance-sheet";
 import { childPhotoUrl } from "@/lib/cloudinary-url";
 import type { TeacherRow } from "./teacher-attendance-list";
+import { listTeachers } from "@/lib/services/teachers";
 
 export const metadata = { title: "Lembar Absen — Sekolah Minggu" };
 
@@ -20,6 +21,7 @@ async function Content({ params, searchParams }: PageProps) {
 
   const { sessionId } = await params;
   const { existing } = await searchParams;
+  
 
   const sheet = await getSessionSheet(sessionId);
   if (!sheet) notFound();
@@ -36,6 +38,11 @@ async function Content({ params, searchParams }: PageProps) {
       isMe: t.teacher.id === session.user.id,
     }))
     .sort((a, b) => Number(b.isMe) - Number(a.isMe)); // baris guru yang login di atas
+
+  const allTeachers = await listTeachers();
+  const roleTeachers = allTeachers
+    .filter((t) => t.isActive || t.id === sheet.worshipLeaderId || t.id === sheet.preacherId)
+    .map((t) => ({ id: t.id, name: t.name, nickname: t.nickname }));
 
   const rows: SheetRow[] = sheet.attendances.map((a) => {
     // umur dihitung pada tanggal sesi, bukan hari ini
@@ -72,6 +79,12 @@ async function Content({ params, searchParams }: PageProps) {
       teacherRows={teacherRows}
       upcoming={dateKey > todayKey}
       teachersDefaultOpen={dateKey >= todayKey}
+      rolesInitial={{
+        worshipLeaderId: sheet.worshipLeaderId ?? "",
+        sermonMode: sheet.sermonMode,
+        preacherId: sheet.preacherId ?? "",
+      }}
+      roleTeachers={roleTeachers}
     />
   );
 }

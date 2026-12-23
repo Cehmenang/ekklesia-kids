@@ -13,13 +13,15 @@ import { SERVICE_TYPES, type ServiceTypeValue } from "@/lib/service-types";
 import { prefersReducedMotion } from "@/lib/motion";
 import StatusBar, { type Status } from "@/components/status-bar";
 import TeacherAttendanceList, { type TeacherRow } from "./teacher-attendance-list";
+import { CLASSES, type ClassName } from "@/lib/age-class";
+import SessionRolesEditor from "./session-roles-editor";
+import type { RoleTeacher, RolesValue } from "@/components/session-roles-fields";
+
+export type { ClassName };
 
 gsap.registerPlugin(useGSAP);
 
 type AttendanceStatus = "PRESENT" | "ABSENT" | "PERMITTED";
-
-const CLASSES = ["Balita", "Pratama", "Madya", "Remaja"] as const;
-export type ClassName = (typeof CLASSES)[number];
 
 export type SheetRow = {
   attendanceId: string;
@@ -40,9 +42,11 @@ type Props = {
   existing: boolean;
   locked: boolean;
   rows: SheetRow[];
-    teacherRows: TeacherRow[];
+  teacherRows: TeacherRow[];
   upcoming: boolean;
   teachersDefaultOpen: boolean;
+  rolesInitial: RolesValue;
+  roleTeachers: RoleTeacher[];
 };
 
 type Change = { id: string; next: AttendanceStatus };
@@ -66,8 +70,9 @@ export default function AttendanceSheet({
   rows,
   teacherRows,
   upcoming,
-  teachersDefaultOpen
-  
+  teachersDefaultOpen,
+  roleTeachers,
+  rolesInitial
 }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const indicatorRef = useRef<HTMLSpanElement>(null);
@@ -85,7 +90,7 @@ export default function AttendanceSheet({
   const counter = useRef({ v: initialPresent });
 
   const [activeClass, setActiveClass] = useState<ClassName>(
-    () => CLASSES.find((c) => rows.some((r) => r.className === c)) ?? "Pratama",
+    () => CLASSES.find((c) => rows.some((r) => r.className === c)) ?? "Sedang",
   );
   const [query, setQuery] = useState("");
   const [onlyPending, setOnlyPending] = useState(false);
@@ -313,6 +318,15 @@ export default function AttendanceSheet({
           </p>
         )}
         {teacherRows.length > 0 && (
+          <>
+          <div data-head className="mt-gutter-lg">
+            <SessionRolesEditor
+              sessionId={sessionId}
+              initial={rolesInitial}
+              teachers={roleTeachers}
+              locked={locked}
+            />
+          </div>
           <div data-head className="mt-gutter-lg">
             <TeacherAttendanceList
               rows={teacherRows}
@@ -321,6 +335,7 @@ export default function AttendanceSheet({
               locked={locked}
             />
           </div>
+          </>
         )}
         {locked && (
           <p data-head className="mt-gutter-lg rounded-field bg-light-error-container px-gutter-lg py-gutter-md text-body-md text-light-on-error-container">
@@ -328,7 +343,7 @@ export default function AttendanceSheet({
           </p>
         )}
 
-        <div data-head role="tablist" aria-label="Kelas" className="relative mt-gutter-lg grid grid-cols-4 border-b border-light-outline-variant">
+        <div data-head role="tablist" aria-label="Kelas" className="relative mt-gutter-lg grid grid-cols-3 border-b border-light-outline-variant">
           {CLASSES.map((c) => {
             const active = c === activeClass;
             const s = classStats[c];
@@ -350,7 +365,7 @@ export default function AttendanceSheet({
               </button>
             );
           })}
-          <span ref={indicatorRef} aria-hidden className="absolute -bottom-px left-0 h-0.5 w-1/4 bg-light-primary" />
+          <span ref={indicatorRef} aria-hidden className="absolute -bottom-px left-0 h-0.5 w-1/3 bg-light-primary" />
         </div>
 
         <div data-head className="relative mt-gutter-lg">

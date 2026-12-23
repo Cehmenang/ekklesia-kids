@@ -10,7 +10,8 @@ import { SERVICE_TYPES, type ServiceTypeValue } from "@/lib/service-types";
 import { prefersReducedMotion } from "@/lib/motion";
 import { Field, FormSection, TextArea } from "@/components/form-fields";
 import StatusBar, { type Status } from "@/components/status-bar";
-import TeacherChecklist, { type TeacherOption } from "./teacher-checklist"; // BARU
+import TeacherChecklist, { type TeacherOption } from "./teacher-checklist"; 
+import SessionRolesFields, { type RolesValue } from "@/components/session-roles-fields";
 
 gsap.registerPlugin(useGSAP);
 
@@ -30,10 +31,22 @@ export default function CreateSessionForm({
   const [serviceType, setServiceType] = useState<ServiceTypeValue>("BIASA");
   const [status, setStatus] = useState<Status | null>(null);
   const [pending, startTransition] = useTransition();
+  const [roles, setRoles] = useState<RolesValue>({
+    worshipLeaderId: "",
+    sermonMode: "PER_CLASS",
+    preacherId: "",
+  });
+  const modeTouched = useRef(false);
+
+  function pickServiceType(value: ServiceTypeValue) {
+    setServiceType(value);
+    if (!modeTouched.current) {
+      setRoles((r) => ({ ...r, sermonMode: value === "BIASA" ? "PER_CLASS" : "SINGLE" }));
+    }
+  }
 
   const yearText = /^\d{4}-\d{2}-\d{2}$/.test(date) ? `Masuk ke tahun pelayanan ${date.slice(0, 4)}` : "";
 
-  // Teks tahun bergeser halus hanya saat tahunnya berubah
   useGSAP(
     () => {
       if (!yearText || prefersReducedMotion()) return;
@@ -50,10 +63,12 @@ export default function CreateSessionForm({
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
     formData.set("serviceType", serviceType);
+    formData.set("worshipLeaderId", roles.worshipLeaderId);
+    formData.set("sermonMode", roles.sermonMode);
+    formData.set("preacherId", roles.sermonMode === "SINGLE" ? roles.preacherId : "");
     setStatus(null);
 
     startTransition(async () => {
-      // Kalau berhasil, action melakukan redirect ke lembar absen
       const result = await generateSessionAction(formData);
       if (result?.error) setStatus({ id: Date.now(), type: "error", text: result.error });
     });
@@ -108,7 +123,7 @@ export default function CreateSessionForm({
                     type="button"
                     role="radio"
                     aria-checked={selected}
-                    onClick={() => setServiceType(t.value)}
+                    onClick={() => pickServiceType(t.value)}
                     className={`flex items-center gap-gutter-sm rounded-full border px-gutter-lg py-gutter-sm font-label text-label-lg transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary ${
                       selected
                         ? "border-light-primary bg-light-primary-soft text-light-on-primary-soft"
@@ -124,7 +139,6 @@ export default function CreateSessionForm({
           </div>
         </FormSection>
 
-        {/* BARU: ceklis guru yang melayani */}
         <TeacherChecklist teachers={teachers} currentTeacherId={currentTeacherId} />
 
         <FormSection title="Detail sesi">
@@ -144,6 +158,17 @@ export default function CreateSessionForm({
           <p className="border-t border-light-outline-variant/70 pt-gutter-lg text-[13px] text-light-on-surface-variant">
             Dibuat oleh <span className="font-semibold text-light-on-surface">{teacherName}</span>
           </p>
+        </FormSection>
+
+        <FormSection title="Petugas ibadah">
+          <SessionRolesFields
+            teachers={teachers}
+            value={roles}
+            onChange={setRoles}
+            onModeTouched={() => {
+              modeTouched.current = true;
+            }}
+          />
         </FormSection>
       </form>
 

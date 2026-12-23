@@ -1,7 +1,14 @@
-import { Prisma, ServiceType, type AttendanceStatus } from "@prisma/client";
+import { Prisma, ServiceType, type SermonMode, type AttendanceStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 
 const toDate = (value: string) => new Date(`${value}T00:00:00.000Z`);
+
+async function rolesAreValid(ids: (string | undefined)[]) {
+  const wanted = [...new Set(ids.filter((v): v is string => !!v))];
+  if (wanted.length === 0) return true;
+  const found = await prisma.teacher.count({ where: { id: { in: wanted }, isActive: true } });
+  return found === wanted.length;
+}
 
 export async function syncSessionChildren(sessionId: string) {
   const missing = await prisma.child.findMany({
@@ -39,16 +46,22 @@ export async function generateSession(input: {
   serviceType: ServiceType;
   title?: string;
   note?: string;
+  worshipLeaderId?: string;
+  sermonMode: SermonMode;
+  preacherId?: string;
   teacherId: string;
   presentTeacherIds: string[];
-}): Promise<GenerateResult> {
+}): Promise<GenerateResult>{
   const date = toDate(input.date);
   const existing = await prisma.session.findUnique({ where: { date }, select: { id: true } });
   if (existing) {
     await Promise.all([syncSessionChildren(existing.id), syncSessionTeachers(existing.id)]);
     return { ok: true, sessionId: existing.id, existing: true };
   }
-
+  const preacherId = input.sermonMode === "SINGLE" ? input.preacherId : undefined;
+  if (!(await rolesAreValid([input.worshipLeaderId, preacherId]))) {
+    return { ok: false, error: "Guru yang dipilih tidak ditemukan atau sudah nonaktif." };
+  }
   const yearNumber = date.getUTCFullYear();
   const year = await prisma.year.upsert({
     where: { year: yearNumber },
@@ -67,6 +80,9 @@ export async function generateSession(input: {
           serviceType: input.serviceType,
           yearId: year.id,
           createdBy: input.teacherId,
+          worshipLeaderId: input.worshipLeaderId ?? null,
+          sermonMode: input.sermonMode,
+          preacherId: preacherId ?? null,
         },
         select: { id: true },
       });
@@ -80,8 +96,9 @@ export async function generateSession(input: {
         })),
       });
 
-      // BARU: semua guru aktif masuk daftar, pembuat sesi otomatis dianggap hadir
-      const presentIds = new Set(input.presentTeacherIds);
+      const presentIds = new Set(
+        [...input.presentTeacherIds, input.worshipLeaderId, preacherId].filter((v): v is string => !!v)
+      );
       const teachers = await tx.teacher.findMany({ where: { isActive: true }, select: { id: true } });
       await tx.teacherAttendance.createMany({
         data: teachers.map((t) => ({
@@ -149,6 +166,9 @@ export async function getSessionSheet(sessionId: string) {
       date: true,
       title: true,
       serviceType: true,
+      worshipLeaderId: true,
+      sermonMode: true,
+      preacherId: true,
       year: { select: { year: true, isClosed: true } },
       attendances: {
         orderBy: { child: { fullName: "asc" } },
@@ -234,6 +254,44 @@ export async function setManyAttendanceStatus(
   await prisma.attendance.updateMany({
     where: { sessionId, id: { in: attendanceIds } },
     data: { status, recordedBy: teacherId },
+  });
+  return { ok: true };
+}
+
+export async function updateSessionRoles(
+  sessionId: string,
+  input: { worshipLeaderId?: string; sermonMode: SermonMode; preacherId?: string }
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const current = await prisma.session.findUnique({
+    where: { id: sessionId },
+    select: {
+      worshipLeaderId: true,
+      preacherId: true,
+      year: { select: { isClosed: true } },
+    },
+  });
+  if (!current) return { ok: false, error: "Sesi tidak ditemukan." };
+  if (current.year.isClosed) {
+    return { ok: false, error: "Tahun ini sudah ditutup, data tidak bisa diubah." };
+  }
+
+  const preacherId = input.sermonMode === "SINGLE" ? input.preacherId : undefined;
+
+  const changed = [
+    input.worshipLeaderId !== (current.worshipLeaderId ?? undefined) ? input.worshipLeaderId : undefined,
+    preacherId !== (current.preacherId ?? undefined) ? preacherId : undefined,
+  ];
+  if (!(await rolesAreValid(changed))) {
+    return { ok: false, error: "Guru yang dipilih tidak ditemukan atau sudah nonaktif." };
+  }
+
+  await prisma.session.update({
+    where: { id: sessionId },
+    data: {
+      worshipLeaderId: input.worshipLeaderId ?? null,
+      sermonMode: input.sermonMode,
+      preacherId: preacherId ?? null,
+    },
   });
   return { ok: true };
 }

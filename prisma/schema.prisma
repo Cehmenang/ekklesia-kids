@@ -8,6 +8,11 @@ datasource db {
   // directUrl = env("DIRECT_URL")   // direct, untuk migrasi
 }
 
+enum SermonMode {
+  PER_CLASS
+  SINGLE
+}
+
 enum AttendanceStatus {
   PRESENT
   ABSENT
@@ -34,10 +39,12 @@ model Teacher {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
-  sessions          Session[]
   attendances       Attendance[]
   pushSubscriptions PushSubscription[]
   teacherAttendances TeacherAttendance[]
+  createdSessions    Session[] @relation("SessionCreator")
+  worshipSessions    Session[] @relation("SessionWorshipLeader")
+  preachedSessions   Session[] @relation("SessionPreacher")
 }
 
 model TeacherAttendance {
@@ -112,18 +119,23 @@ enum ServiceType {
 }
 
 model Session {
-  id          String      @id @default(cuid())
-  date        DateTime    @db.Date
-  title       String?
-  note        String?
-  yearId      String
-  serviceType ServiceType @default(BIASA)
-  createdBy   String?
-  createdAt   DateTime    @default(now())
+  id              String      @id @default(cuid())
+  date            DateTime    @db.Date
+  title           String?
+  note            String?
+  yearId          String
+  serviceType     ServiceType @default(BIASA)
+  createdBy       String?
+  worshipLeaderId String?
+  sermonMode      SermonMode  @default(PER_CLASS)
+  preacherId      String?
+  createdAt       DateTime    @default(now())
 
-  year        Year         @relation(fields: [yearId], references: [id])
-  teacher     Teacher?     @relation(fields: [createdBy], references: [id], onDelete: SetNull)
-  attendances Attendance[]
+  year               Year                @relation(fields: [yearId], references: [id])
+  creator            Teacher?            @relation("SessionCreator", fields: [createdBy], references: [id], onDelete: SetNull)
+  worshipLeader      Teacher?            @relation("SessionWorshipLeader", fields: [worshipLeaderId], references: [id], onDelete: SetNull)
+  preacher           Teacher?            @relation("SessionPreacher", fields: [preacherId], references: [id], onDelete: SetNull)
+  attendances        Attendance[]
   teacherAttendances TeacherAttendance[]
 
   @@unique([date])
