@@ -141,8 +141,8 @@ export default function AuthPanel() {
             <Sun data-anim="sun" size={26} fill="currentColor" aria-hidden />
           </div>
           <div className="flex flex-col">
-            <span className="font-label text-label-md text-light-on-primary-container">Portal Guru</span>
-            <h1 className="font-headline text-headline-lg">Sekolah Minggu</h1>
+            <span className="font-label text-label-md text-light-on-primary-container">Masuk sebagai Guru</span>
+            <h1 className="font-headline text-headline-lg">Ekklesia Kids</h1>
           </div>
         </div>
         <div data-anim="subtitle">

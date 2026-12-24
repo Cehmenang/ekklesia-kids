@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { getChildrenList } from "@/lib/services/children-list";
 import { ageFromBirthDate, classForAge } from "@/lib/age-class";
-import ChildrenList, { type ChildRow, type ClassName } from "./children-list";
+import ChildrenList, { type ChildRow } from "./children-list";
+import { childPhotoUrl } from "@/lib/cloudinary-url";
 
 export const metadata = { title: "Data Anak — Sekolah Minggu" };
 
@@ -27,10 +28,10 @@ async function Content() {
       id: c.id,
       fullName: c.fullName,
       nickname: c.nickname,
-      photoUrl: c.photoUrl,
+      photoUrl: childPhotoUrl(c.photoUrl, 96),
       isActive: c.isActive,
       age,
-      className: classForAge(age) as ClassName,
+      className: classForAge(age),
       birthLabel: birthFormat.format(c.birthDate),
     };
   });

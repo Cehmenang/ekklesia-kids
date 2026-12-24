@@ -7,11 +7,11 @@ import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { ArrowLeft, ChevronRight, Search, UserPlus } from "lucide-react";
 import { prefersReducedMotion } from "@/lib/motion";
+import { CLASSES, type ClassName } from "@/lib/age-class";
+
+export type { ClassName };
 
 gsap.registerPlugin(useGSAP);
-
-const CLASSES = ["Balita", "Pratama", "Madya", "Remaja"] as const;
-export type ClassName = (typeof CLASSES)[number];
 
 export type ChildRow = {
   id: string;
